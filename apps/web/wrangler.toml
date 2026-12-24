@@ -20,9 +20,10 @@ migrations_dir = "migrations"
 
 # Cloudflare R2 Bucket (Product Images & Invoice Snapshots)
 # Create with: npx wrangler r2 bucket create gurukrupa-files
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "gurukrupa-files"
+# Optional R2 bucket (uncomment after enabling R2 in Cloudflare Dashboard)
+# [[r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "gurukrupa-files"
 
 [vars]
 APP_NAME = "Gurukrupa Billing & Stock"

@@ -13,6 +13,9 @@ fileRoutes.get('/*', async (c) => {
     return c.json({ error: 'Forbidden file path' }, 403);
   }
 
+  if (!c.env.BUCKET) {
+    return c.json({ error: 'File storage (R2) is not enabled yet' }, 503);
+  }
   const obj = await c.env.BUCKET.get(key);
   if (!obj) {
     return c.json({ error: 'File not found in R2' }, 404);

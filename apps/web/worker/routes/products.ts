@@ -350,6 +350,13 @@ productRoutes.post('/:id/image', async (c) => {
   const ext = safeFileExt(file.type, file.name);
   const key = `products/${id}-${Date.now()}.${ext}`;
 
+  if (!c.env.BUCKET) {
+    return c.json(
+      { error: 'Product image upload requires enabling Cloudflare R2 in Dashboard (app works without it).' },
+      503
+    );
+  }
+
   await c.env.BUCKET.put(key, await file.arrayBuffer(), {
     httpMetadata: {
       contentType: file.type,

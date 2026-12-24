@@ -55,6 +55,81 @@ async function setSetting(db: D1Database, key: string, value: string) {
     .run();
 }
 
+async function ensureBackupTable(db: D1Database) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS backups (
+        filename TEXT PRIMARY KEY,
+        content TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    )
+    .run();
+}
+
+async function saveBackupBlob(env: Env, filename: string, jsonContent: string) {
+  if (env.BUCKET) {
+    await env.BUCKET.put(`${BACKUP_PREFIX}${filename}`, jsonContent, {
+      httpMetadata: { contentType: 'application/json; charset=utf-8' },
+    });
+    return;
+  }
+  await ensureBackupTable(env.DB);
+  await env.DB
+    .prepare(
+      `INSERT INTO backups (filename, content, size, created_at)
+       VALUES (?, ?, ?, datetime('now'))
+       ON CONFLICT(filename) DO UPDATE SET content = excluded.content, size = excluded.size, created_at = datetime('now')`
+    )
+    .bind(filename, jsonContent, jsonContent.length)
+    .run();
+}
+
+async function readBackupBlob(env: Env, filename: string): Promise<string | null> {
+  if (env.BUCKET) {
+    const obj = await env.BUCKET.get(`${BACKUP_PREFIX}${filename}`);
+    return obj ? await obj.text() : null;
+  }
+  await ensureBackupTable(env.DB);
+  const row = await env.DB
+    .prepare('SELECT content FROM backups WHERE filename = ?')
+    .bind(filename)
+    .first<{ content: string }>();
+  return row?.content ?? null;
+}
+
+async function listBackupBlobs(env: Env) {
+  if (env.BUCKET) {
+    const listed = await env.BUCKET.list({ prefix: BACKUP_PREFIX, limit: 100 });
+    return (listed.objects ?? [])
+      .map((obj) => ({
+        filename: obj.key.slice(BACKUP_PREFIX.length),
+        size: obj.size,
+        uploaded: obj.uploaded.toISOString(),
+      }))
+      .sort((a, b) => b.uploaded.localeCompare(a.uploaded));
+  }
+  await ensureBackupTable(env.DB);
+  const { results } = await env.DB
+    .prepare('SELECT filename, size, created_at FROM backups ORDER BY created_at DESC LIMIT 100')
+    .all<{ filename: string; size: number; created_at: string }>();
+  return (results ?? []).map((r) => ({
+    filename: r.filename,
+    size: r.size,
+    uploaded: r.created_at.includes('T') ? r.created_at : `${r.created_at.replace(' ', 'T')}Z`,
+  }));
+}
+
+async function deleteBackupBlob(env: Env, filename: string) {
+  if (env.BUCKET) {
+    await env.BUCKET.delete(`${BACKUP_PREFIX}${filename}`);
+    return;
+  }
+  await ensureBackupTable(env.DB);
+  await env.DB.prepare('DELETE FROM backups WHERE filename = ?').bind(filename).run();
+}
+
 export async function runScheduledBackup(
   env: Env,
   options: { force?: boolean; to?: string } = {}
@@ -95,12 +170,9 @@ export async function runScheduledBackup(
   const filename = force
     ? `gurukrupa-backup-${stamp}.json`
     : `gurukrupa-backup-${ist.dateKey}-auto.json`;
-  const key = `${BACKUP_PREFIX}${filename}`;
   const jsonContent = JSON.stringify(payload, null, 2);
 
-  await env.BUCKET.put(key, jsonContent, {
-    httpMetadata: { contentType: 'application/json; charset=utf-8' },
-  });
+  await saveBackupBlob(env, filename, jsonContent);
 
   const shopName = settings.shop_name || 'Gurukrupa Auto Parts';
   const kb = (jsonContent.length / 1024).toFixed(1);
@@ -453,31 +525,20 @@ backupRoutes.get('/export', async (c) => {
   });
 });
 
-// List saved backups stored in R2
+// List saved backups stored in R2 (or D1 fallback when R2 is not enabled)
 backupRoutes.get('/list', async (c) => {
-  const listed = await c.env.BUCKET.list({ prefix: BACKUP_PREFIX, limit: 100 });
-  const backups = (listed.objects ?? [])
-    .map((obj) => ({
-      filename: obj.key.slice(BACKUP_PREFIX.length),
-      size: obj.size,
-      uploaded: obj.uploaded.toISOString(),
-    }))
-    .sort((a, b) => b.uploaded.localeCompare(a.uploaded));
-
+  const backups = await listBackupBlobs(c.env);
   return c.json({ backups });
 });
 
-// Create and save a snapshot in R2
+// Create and save a snapshot in R2 (or D1 fallback)
 backupRoutes.post('/save', async (c) => {
   const payload = await buildBackupPayload(c.env.DB);
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
   const filename = `gurukrupa-backup-${stamp}.json`;
-  const key = `${BACKUP_PREFIX}${filename}`;
   const body = JSON.stringify(payload);
 
-  await c.env.BUCKET.put(key, body, {
-    httpMetadata: { contentType: 'application/json; charset=utf-8' },
-  });
+  await saveBackupBlob(c.env, filename, body);
 
   return c.json({
     saved: true,
@@ -488,17 +549,17 @@ backupRoutes.post('/save', async (c) => {
   }, 201);
 });
 
-// Download a saved backup from R2
+// Download a saved backup
 backupRoutes.get('/download/:filename', async (c) => {
   const filename = c.req.param('filename');
   if (!SAFE_NAME_RE.test(filename)) {
     return c.json({ error: 'Invalid backup filename' }, 400);
   }
-  const obj = await c.env.BUCKET.get(`${BACKUP_PREFIX}${filename}`);
-  if (!obj) {
+  const text = await readBackupBlob(c.env, filename);
+  if (text === null) {
     return c.json({ error: 'Backup not found' }, 404);
   }
-  return new Response(obj.body, {
+  return new Response(text, {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': `attachment; filename="${filename}"`,
@@ -506,7 +567,7 @@ backupRoutes.get('/download/:filename', async (c) => {
   });
 });
 
-// Restore from a saved R2 backup or uploaded JSON payload
+// Restore from a saved backup or uploaded JSON payload
 backupRoutes.post('/restore', async (c) => {
   const body: { filename?: string; backup?: BackupPayload } = await c.req
     .json<{ filename?: string; backup?: BackupPayload }>()
@@ -517,11 +578,11 @@ backupRoutes.post('/restore', async (c) => {
     if (!SAFE_NAME_RE.test(body.filename)) {
       return c.json({ error: 'Invalid backup filename' }, 400);
     }
-    const obj = await c.env.BUCKET.get(`${BACKUP_PREFIX}${body.filename}`);
-    if (!obj) {
+    const text = await readBackupBlob(c.env, body.filename);
+    if (text === null) {
       return c.json({ error: 'Backup not found' }, 404);
     }
-    payload = JSON.parse(await obj.text()) as BackupPayload;
+    payload = JSON.parse(text) as BackupPayload;
   } else if (body.backup) {
     payload = body.backup;
   }
@@ -547,12 +608,12 @@ backupRoutes.post('/send-whatsapp', async (c) => {
   return c.json(outcome);
 });
 
-// Delete a saved backup from R2
+// Delete a saved backup
 backupRoutes.delete('/:filename', async (c) => {
   const filename = c.req.param('filename');
   if (!SAFE_NAME_RE.test(filename)) {
     return c.json({ error: 'Invalid backup filename' }, 400);
   }
-  await c.env.BUCKET.delete(`${BACKUP_PREFIX}${filename}`);
+  await deleteBackupBlob(c.env, filename);
   return c.json({ deleted: true });
 });

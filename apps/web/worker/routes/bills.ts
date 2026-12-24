@@ -380,7 +380,7 @@ billRoutes.post('/', async (c) => {
 
   // 3) Store printable invoice HTML snapshot in Cloudflare R2
   let r2Saved = false;
-  if (createdBill) {
+  if (createdBill && c.env.BUCKET) {
     try {
       const html = renderInvoiceHtml(createdBill, computedItems, settings);
       await c.env.BUCKET.put(invoiceR2Key, html, {

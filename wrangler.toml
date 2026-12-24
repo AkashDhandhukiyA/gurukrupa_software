@@ -17,9 +17,10 @@ database_name = "gurukrupa-db"
 database_id = "14ce806d-cf71-442c-b688-d45d5f47aaab"
 migrations_dir = "apps/web/migrations"
 
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "gurukrupa-files"
+# Optional R2 bucket (uncomment after enabling R2 in Cloudflare Dashboard)
+# [[r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "gurukrupa-files"
 
 [vars]
 APP_NAME = "Gurukrupa Billing & Stock"
