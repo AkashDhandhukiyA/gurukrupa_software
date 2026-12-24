@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+/* Gurukrupa Signature Palette: Deep Forest Green + Warm Charcoal Stone + Brass Amber */
+@theme {
+  --color-indigo-50: #eef6f2;
+  --color-indigo-100: #d6ebe0;
+  --color-indigo-200: #aed6c2;
+  --color-indigo-300: #7bbba0;
+  --color-indigo-400: #4b9a7b;
+  --color-indigo-500: #267a5c;
+  --color-indigo-600: #1a5d45;
+  --color-indigo-700: #144a37;
+  --color-indigo-800: #103b2c;
+  --color-indigo-900: #0c2e22;
+  --color-indigo-950: #071c15;
+
+  --color-slate-50: #f6f4ef;
+  --color-slate-100: #ece8df;
+  --color-slate-200: #ddd7ca;
+  --color-slate-300: #c5bdb0;
+  --color-slate-400: #8f8779;
+  --color-slate-500: #6b6357;
+  --color-slate-600: #4f4940;
+  --color-slate-700: #3a352e;
+  --color-slate-800: #28241f;
+  --color-slate-900: #1c1916;
+  --color-slate-950: #141916;
+
+  --color-amber-50: #fdf6ea;
+  --color-amber-100: #f9e7c5;
+  --color-amber-200: #f1cc88;
+  --color-amber-300: #e5ad4d;
+  --color-amber-400: #d6922b;
+  --color-amber-500: #c47919;
+  --color-amber-600: #a65f12;
+  --color-amber-700: #854810;
+  --color-amber-800: #6b3a12;
+  --color-amber-900: #583013;
+  --color-amber-950: #331807;
+
+  --color-rose-50: #fdf2f2;
+  --color-rose-100: #fae1e1;
+  --color-rose-200: #f4c3c3;
+  --color-rose-300: #ea9898;
+  --color-rose-400: #d66767;
+  --color-rose-500: #b83c3c;
+  --color-rose-600: #9e2a2b;
+  --color-rose-700: #802021;
+  --color-rose-800: #691d1d;
+  --color-rose-900: #551b1b;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #f6f4ef;
+    color: #1c1916;
+    overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent iOS Safari zoom on input focus */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c5bdb0;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8f8779;
+}
+
+/* Print Styles for Invoices (A4 or 80mm thermal) */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-invoice,
+  #printable-invoice * {
+    visibility: visible;
+  }
+  #printable-invoice {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff !important;
+    padding: 12px !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

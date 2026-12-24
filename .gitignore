@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+apps/*/node_modules/
+
+# Build outputs
+dist/
+apps/*/dist/
+
+# Cloudflare Wrangler local state & secrets
+.wrangler/
+apps/web/.wrangler/
+apps/web/.dev.vars
+
+# WhatsApp Baileys auth session (NEVER commit!)
+apps/whatsapp/auth_info/
+apps/whatsapp/.env
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log

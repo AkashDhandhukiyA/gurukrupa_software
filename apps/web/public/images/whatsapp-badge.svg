@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eaf6f0"/>
+      <stop offset="100%" stop-color="#d2eadc"/>
+    </linearGradient>
+    <linearGradient id="wa" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#35d06e"/>
+      <stop offset="100%" stop-color="#138a46"/>
+    </linearGradient>
+    <linearGradient id="bell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f5c96a"/>
+      <stop offset="100%" stop-color="#b86e10"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#0d4a26" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="26" fill="url(#bg)"/>
+  <g filter="url(#sh)">
+    <path d="M62 22c-22 0-40 16.5-40 37 0 9 3.5 17.5 9.5 24L25 104l22.5-6.2c4.5 1.4 9.5 2.2 14.5 2.2 22 0 40-16.5 40-37S84 22 62 22z" fill="url(#wa)" stroke="#fff" stroke-width="3"/>
+    <path d="M48 44c2-2 5-2 7 0l5 7c1 2 1 4-1 6l-3 3c3 6 8 11 14 14l3-3c2-2 4-2 6-1l7 5c2 2 2 5 0 7l-3 3c-4 4-10 4-15 2-12-5-21-14-26-26-2-5-2-11 2-15z" fill="#fff"/>
+    <g transform="translate(90 29)">
+      <path d="M0-14c-8 0-13 6-13 14v8l-4 5h34l-4-5V0c0-8-5-14-13-14z" fill="url(#bell)" stroke="#fff" stroke-width="2.5"/>
+      <circle cx="0" cy="17" r="4.5" fill="#854810"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+{
+  "name": "gurukrupa-whatsapp-baileys",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Baileys WhatsApp alert service for Gurukrupa low-stock alerts & billing receipts",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "^7.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "gurukrupa-stock-billing": "file:../..",
+    "pdfkit": "^0.21.0",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

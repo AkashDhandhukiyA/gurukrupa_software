@@ -1,0 +1,21 @@
+{
+  "name": "gurukrupa-stock-billing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stock Management, Billing (POS), Cloudflare D1 + R2 Backend & Baileys WhatsApp Low-Stock Alert System",
+  "scripts": {
+    "start": "node scripts/start-all.mjs",
+    "install:all": "npm --prefix apps/web install && npm --prefix apps/whatsapp install",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:worker": "npm --prefix apps/web run worker:dev",
+    "dev:whatsapp": "npm --prefix apps/whatsapp start",
+    "build": "npm --prefix apps/web run build",
+    "db:migrate:local": "npm --prefix apps/web run db:migrate:local",
+    "db:migrate:0002:local": "npm --prefix apps/web run db:migrate:0002:local",
+    "db:seed:local": "npm --prefix apps/web run db:seed:local",
+    "db:clear:local": "npm --prefix apps/web run db:clear:local",
+    "db:migrate:remote": "npm --prefix apps/web run db:migrate:remote",
+    "db:seed:remote": "npm --prefix apps/web run db:seed:remote",
+    "deploy": "npm --prefix apps/web run deploy"
+  }
+}

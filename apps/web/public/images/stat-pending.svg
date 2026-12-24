@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fdf4f4"/>
+      <stop offset="100%" stop-color="#f6e1e1"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f3eee6"/>
+    </linearGradient>
+    <linearGradient id="clock" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c44545"/>
+      <stop offset="100%" stop-color="#8b2121"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#551b1b" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="26" fill="url(#bg)"/>
+  <g filter="url(#sh)">
+    <path d="M26 24a6 6 0 0 1 6-6h48a6 6 0 0 1 6 6v76l-8-5-8 5-8-5-8 5-8-5-8 5-8-5-8 5z" fill="url(#paper)" stroke="#e2d5d0" stroke-width="2"/>
+    <rect x="38" y="34" width="36" height="6" rx="3" fill="#1a5d45"/>
+    <rect x="38" y="48" width="28" height="4.5" rx="2.2" fill="#c5bdb0"/>
+    <rect x="38" y="59" width="32" height="4.5" rx="2.2" fill="#c5bdb0"/>
+    <rect x="38" y="70" width="22" height="4.5" rx="2.2" fill="#d8b98a"/>
+    <circle cx="84" cy="84" r="24" fill="url(#clock)" stroke="#fff" stroke-width="3"/>
+    <circle cx="84" cy="84" r="17" fill="#fdf6f2"/>
+    <path d="M84 72v13l9 5" fill="none" stroke="#8b2121" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="84" cy="84" r="3" fill="#c47919"/>
+  </g>
+</svg>

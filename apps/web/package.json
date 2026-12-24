@@ -1,0 +1,42 @@
+{
+  "name": "gurukrupa-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "worker:dev": "npm run build && wrangler dev --local --port 8787",
+    "worker:serve": "wrangler dev --local --port 8787",
+    "db:migrate:local": "wrangler d1 execute gurukrupa-db --local --file=./migrations/0001_init.sql",
+    "db:migrate:0002:local": "wrangler d1 execute gurukrupa-db --local --file=./migrations/0002_alert_muted.sql",
+    "db:seed:local": "wrangler d1 execute gurukrupa-db --local --file=./seed.sql",
+    "db:clear:local": "wrangler d1 execute gurukrupa-db --local --file=./reset-data.sql",
+    "db:migrate:remote": "wrangler d1 execute gurukrupa-db --remote --file=./migrations/0001_init.sql",
+    "db:migrate:0002:remote": "wrangler d1 execute gurukrupa-db --remote --file=./migrations/0002_alert_muted.sql",
+    "db:seed:remote": "wrangler d1 execute gurukrupa-db --remote --file=./seed.sql",
+    "db:clear:remote": "wrangler d1 execute gurukrupa-db --remote --file=./reset-data.sql",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "gurukrupa-stock-billing": "file:../..",
+    "hono": "^4.7.4",
+    "lucide-react": "^0.475.0",
+    "motion": "^15.0.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250303.0",
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "wrangler": "^3.112.0"
+  }
+}
