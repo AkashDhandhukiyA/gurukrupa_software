@@ -23,3 +23,7 @@ bucket_name = "gurukrupa-files"
 
 [vars]
 APP_NAME = "Gurukrupa Billing & Stock"
+
+# Run 5-min low-stock check & daily 8:00 PM IST auto-backup 24/7 on Cloudflare (no laptop needed)
+[triggers]
+crons = ["*/5 * * * *"]
