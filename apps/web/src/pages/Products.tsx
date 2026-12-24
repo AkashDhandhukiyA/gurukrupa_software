@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   Minus,
@@ -11,6 +11,9 @@ import {
   FolderPlus,
   Bell,
   BellOff,
+  SlidersHorizontal,
+  X,
+  RotateCcw,
 } from 'lucide-react';
 import type { Category, Product } from '../types';
 import { api, formatMoney } from '../api';
@@ -48,6 +51,10 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('all');
   const [stockFilter, setStockFilter] = useState('active');
+  const [gstFilter, setGstFilter] = useState('all');
+  const [supplierFilter, setSupplierFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -132,7 +139,7 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
     setLoading(true);
     try {
       const [pRes, cRes] = await Promise.all([
-        api.getProducts({ search: search.trim(), categoryId, filter: stockFilter }),
+        api.getProducts({ search: '', categoryId: 'all', filter: 'active' }),
         api.getCategories(),
       ]);
       setProducts(pRes.products);
@@ -145,9 +152,94 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
   };
 
   useEffect(() => {
-    const t = setTimeout(load, 200);
-    return () => clearTimeout(t);
-  }, [search, categoryId, stockFilter]);
+    load();
+  }, []);
+
+  const suppliers = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of products) {
+      const s = (p.supplier_name || '').trim();
+      if (s) set.add(s);
+    }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [products]);
+
+  const stockCounts = useMemo(() => {
+    let inStock = 0;
+    let low = 0;
+    let out = 0;
+    let muted = 0;
+    for (const p of products) {
+      if (p.stock_qty <= 0) out += 1;
+      else if (p.stock_qty <= p.min_stock_qty) low += 1;
+      else inStock += 1;
+      if (p.alert_muted) muted += 1;
+    }
+    return {
+      active: products.length,
+      in_stock: inStock,
+      low: low + out,
+      out,
+      muted,
+    };
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = products.filter((p) => {
+      if (categoryId !== 'all' && String(p.category_id ?? '') !== categoryId) return false;
+      if (stockFilter === 'in_stock' && p.stock_qty <= p.min_stock_qty) return false;
+      if (stockFilter === 'low' && p.stock_qty > p.min_stock_qty) return false;
+      if (stockFilter === 'out' && p.stock_qty > 0) return false;
+      if (stockFilter === 'muted' && !p.alert_muted) return false;
+      if (gstFilter !== 'all' && Number(p.gst_rate) !== Number(gstFilter)) return false;
+      if (supplierFilter !== 'all' && (p.supplier_name || '').trim() !== supplierFilter) return false;
+      if (q) {
+        const hay = `${p.name} ${p.sku} ${p.barcode} ${p.hsn_code} ${p.supplier_name} ${p.category_name || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    list = [...list].sort((a, b) => {
+      switch (sortBy) {
+        case 'name_asc':
+          return a.name.localeCompare(b.name);
+        case 'price_asc':
+          return a.selling_price - b.selling_price;
+        case 'price_desc':
+          return b.selling_price - a.selling_price;
+        case 'stock_asc':
+          return a.stock_qty - b.stock_qty;
+        case 'stock_desc':
+          return b.stock_qty - a.stock_qty;
+        default:
+          return b.id - a.id;
+      }
+    });
+
+    return list;
+  }, [products, search, categoryId, stockFilter, gstFilter, supplierFilter, sortBy]);
+
+  const extraActiveCount =
+    (gstFilter !== 'all' ? 1 : 0) +
+    (supplierFilter !== 'all' ? 1 : 0) +
+    (sortBy !== 'newest' ? 1 : 0);
+
+  const hasActiveFilters =
+    search.trim().length > 0 ||
+    categoryId !== 'all' ||
+    stockFilter !== 'active' ||
+    extraActiveCount > 0;
+
+  const resetFilters = () => {
+    setSearch('');
+    setCategoryId('all');
+    setStockFilter('active');
+    setGstFilter('all');
+    setSupplierFilter('all');
+    setSortBy('newest');
+  };
 
   const openAdd = () => {
     setEditingProduct(null);
@@ -316,40 +408,195 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by product name, SKU, barcode, HSN/SAC code, supplier..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none"
-          />
+      {/* Smart Filters */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs">
+        {/* Search + Filter toggle row */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, SKU, HSN/SAC, supplier..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                aria-label="Clear search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowMoreFilters((v) => !v)}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+              showMoreFilters || extraActiveCount > 0
+                ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span className="hidden sm:inline">More</span>
+            {extraActiveCount > 0 && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white">
+                {extraActiveCount}
+              </span>
+            )}
+          </button>
         </div>
-        <select
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-        >
-          <option value="all">All Categories</option>
-          {categories.map((c) => (
-            <option key={c.id} value={String(c.id)}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={stockFilter}
-          onChange={(e) => setStockFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-        >
-          <option value="active">All Active</option>
-          <option value="low">Low / Out of Stock</option>
-          <option value="out">Out of Stock Only</option>
-          <option value="muted">Alerts Turned OFF (Admin)</option>
-        </select>
+
+        {/* One-tap Stock Status Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {(
+            [
+              { key: 'active', label: 'All', count: stockCounts.active, dot: 'bg-slate-400' },
+              { key: 'in_stock', label: 'In Stock', count: stockCounts.in_stock, dot: 'bg-emerald-500' },
+              { key: 'low', label: 'Low Stock', count: stockCounts.low, dot: 'bg-amber-500' },
+              { key: 'out', label: 'Out of Stock', count: stockCounts.out, dot: 'bg-rose-500' },
+              { key: 'muted', label: 'Alert OFF', count: stockCounts.muted, dot: 'bg-slate-500' },
+            ] as const
+          ).map((pill) => {
+            const active = stockFilter === pill.key;
+            return (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={() => setStockFilter(pill.key)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                  active
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : pill.dot}`} />
+                {pill.label}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
+                  }`}
+                >
+                  {pill.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* One-tap Category Chips */}
+        {categories.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button
+              type="button"
+              onClick={() => setCategoryId('all')}
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                categoryId === 'all'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              All Categories
+            </button>
+            {categories.map((c) => {
+              const active = categoryId === String(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategoryId(active ? 'all' : String(c.id))}
+                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                    active
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {c.name}
+                  {typeof c.product_count === 'number' ? ` (${c.product_count})` : ''}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Collapsible Extra Filters: Sort, GST%, Supplier */}
+        {showMoreFilters && (
+          <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3 sm:grid-cols-3">
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Sort By
+              </label>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="newest">Newest Added</option>
+                <option value="name_asc">Name (A → Z)</option>
+                <option value="stock_asc">Stock (Low → High)</option>
+                <option value="stock_desc">Stock (High → Low)</option>
+                <option value="price_asc">Price (Low → High)</option>
+                <option value="price_desc">Price (High → Low)</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                GST Rate
+              </label>
+              <select
+                value={gstFilter}
+                onChange={(e) => setGstFilter(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="all">All GST Rates</option>
+                <option value="0">0% GST</option>
+                <option value="5">5% GST</option>
+                <option value="12">12% GST</option>
+                <option value="18">18% GST</option>
+                <option value="28">28% GST</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Supplier
+              </label>
+              <select
+                value={supplierFilter}
+                onChange={(e) => setSupplierFilter(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="all">All Suppliers</option>
+                {suppliers.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
+
+        {/* Active Result Summary & Reset */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+          <span>
+            Showing <strong className="text-slate-900">{filteredProducts.length}</strong> of{' '}
+            <strong className="text-slate-900">{products.length}</strong> product(s)
+          </span>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Reset Filters
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Table */}
@@ -358,15 +605,29 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
           <div className="flex h-48 items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
           </div>
-        ) : products.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">
-            No products found. Click <strong>Add Product</strong> to add your first item!
+        ) : filteredProducts.length === 0 ? (
+          <div className="space-y-3 p-10 text-center text-sm text-slate-500">
+            <p>
+              {hasActiveFilters
+                ? 'No products match your current filters.'
+                : 'No products found. Click Add Product to add your first item!'}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Clear All Filters
+              </button>
+            )}
           </div>
         ) : (
           <>
           {/* Mobile Card View */}
           <div className="divide-y divide-slate-100 md:hidden">
-            {products.map((p) => (
+            {filteredProducts.map((p) => (
               <div key={p.id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -501,7 +762,7 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {products.map((p) => (
+                {filteredProducts.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/70">
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
