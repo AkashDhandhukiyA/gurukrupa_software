@@ -9,7 +9,7 @@
     "dev:web": "npm --prefix apps/web run dev",
     "dev:worker": "npm --prefix apps/web run worker:dev",
     "dev:whatsapp": "npm --prefix apps/whatsapp start",
-    "build": "npm --prefix apps/web run build",
+    "build": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('apps/web/node_modules/vite'))cp.execSync('npm --prefix apps/web install --include=dev',{stdio:'inherit'});cp.execSync('npm --prefix apps/web run build',{stdio:'inherit'})\"",
     "db:migrate:local": "npm --prefix apps/web run db:migrate:local",
     "db:migrate:0002:local": "npm --prefix apps/web run db:migrate:0002:local",
     "db:seed:local": "npm --prefix apps/web run db:seed:local",
