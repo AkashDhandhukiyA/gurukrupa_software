@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -97,6 +98,23 @@ const children = [];
 let shuttingDown = false;
 let openedBrowser = false;
 
+function getLocalWifiIp() {
+  try {
+    const nets = os.networkInterfaces();
+    for (const [name, addrs] of Object.entries(nets)) {
+      if (!addrs || /vethernet|loopback|vmware|virtualbox/i.test(name)) continue;
+      for (const addr of addrs) {
+        if (addr.family === 'IPv4' && !addr.internal && !addr.address.startsWith('169.254.')) {
+          return addr.address;
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 function openBrowserOnce(url) {
   if (openedBrowser) return;
   openedBrowser = true;
@@ -130,7 +148,11 @@ function startService(name, args, cwd) {
     log(name, line);
     const plain = line.replace(/\x1b\[[0-9;]*m/g, '');
     if (name === 'WEB' && plain.includes('http://localhost:5173')) {
+      const lanIp = getLocalWifiIp();
       log('SYSTEM', 'All services launched! Opening http://localhost:5173 ...');
+      if (lanIp) {
+        log('SYSTEM', `Mobile Phone URL (same Wi-Fi): http://${lanIp}:5173`);
+      }
       openBrowserOnce('http://localhost:5173');
     }
   });
