@@ -4,12 +4,8 @@ services:
     runtime: docker
     dockerfilePath: ./apps/whatsapp/Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     healthCheckPath: /health
-    disk:
-      name: whatsapp-auth
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: PORT
         value: "3001"
@@ -20,6 +16,6 @@ services:
       - key: ALERT_LOOP_MINUTES
         value: "5"
       - key: WORKER_API_URL
-        sync: false
+        value: https://gurukrupa-software.akashprajapati99089908.workers.dev
       - key: WHATSAPP_API_KEY
         sync: false
