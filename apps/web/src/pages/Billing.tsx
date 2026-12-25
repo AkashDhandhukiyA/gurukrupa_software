@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   UserPlus,
   BookmarkPlus,
+  X,
 } from 'lucide-react';
 import type { Bill, BillItem, Category, Customer, Product, SettingsMap } from '../types';
 import { api, formatMoney } from '../api';
@@ -37,6 +38,7 @@ export function Billing({ settings, notify, onDataChanged }: BillingProps) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('all');
+  const [showAllCatalog, setShowAllCatalog] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -157,6 +159,9 @@ export function Billing({ settings, notify, onDataChanged }: BillingProps) {
     loadData();
   }, []);
 
+  const shouldShowProducts =
+    showAllCatalog || search.trim().length > 0 || categoryId !== 'all';
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
@@ -166,7 +171,8 @@ export function Billing({ settings, notify, onDataChanged }: BillingProps) {
         p.name.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         p.barcode.toLowerCase().includes(q) ||
-        (p.hsn_code || '').toLowerCase().includes(q)
+        (p.hsn_code || '').toLowerCase().includes(q) ||
+        (p.supplier_name || '').toLowerCase().includes(q)
       );
     });
   }, [products, search, categoryId]);
@@ -385,9 +391,19 @@ export function Billing({ settings, notify, onDataChanged }: BillingProps) {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleSearchKeyDown}
-                  placeholder="Search product name, SKU, or scan barcode (Enter to add)..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none"
+                  placeholder="Search name, SKU, barcode, HSN/SAC..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-9 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
                 />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
               <select
                 value={categoryId}
@@ -405,15 +421,54 @@ export function Billing({ settings, notify, onDataChanged }: BillingProps) {
           </div>
 
           {loading ? (
-            <div className="flex h-60 items-center justify-center rounded-2xl border border-slate-200 bg-white">
+            <div className="flex h-44 items-center justify-center rounded-2xl border border-slate-200 bg-white">
               <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
             </div>
+          ) : !shouldShowProducts ? (
+            <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-8 text-center">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <Search className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-900">
+                  Search to show products
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Type product name, SKU, barcode, or HSN/SAC above — or pick a category.
+                </p>
+              </div>
+              {products.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCatalog(true)}
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                >
+                  Show all products ({products.length})
+                </button>
+              )}
+            </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-              No matching products found.
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+              No matching products found for &ldquo;{search || 'selected category'}&rdquo;.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:max-h-[68vh] xl:overflow-y-auto xl:pr-1">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between px-1 text-xs text-slate-500">
+                <span>
+                  Showing <strong className="text-slate-900">{filteredProducts.length}</strong>{' '}
+                  matching product(s)
+                </span>
+                {showAllCatalog && !search.trim() && categoryId === 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCatalog(false)}
+                    className="font-semibold text-indigo-600 hover:underline"
+                  >
+                    Hide list
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:max-h-[68vh] xl:overflow-y-auto xl:pr-1">
               {filteredProducts.map((p) => {
                 const inCart = cart.find((i) => i.product.id === p.id);
                 const isLow = p.stock_qty <= p.min_stock_qty;
@@ -481,6 +536,7 @@ export function Billing({ settings, notify, onDataChanged }: BillingProps) {
                   </button>
                 );
               })}
+              </div>
             </div>
           )}
         </div>
