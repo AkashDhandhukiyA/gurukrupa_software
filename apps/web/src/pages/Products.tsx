@@ -495,41 +495,59 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
           </button>
         </div>
 
-        {/* One-tap Stock Status Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {(
-            [
-              { key: 'active', label: 'All', count: stockCounts.active, dot: 'bg-slate-400' },
-              { key: 'in_stock', label: 'In Stock', count: stockCounts.in_stock, dot: 'bg-emerald-500' },
-              { key: 'low', label: 'Low Stock', count: stockCounts.low, dot: 'bg-amber-500' },
-              { key: 'out', label: 'Out of Stock', count: stockCounts.out, dot: 'bg-rose-500' },
-              { key: 'muted', label: 'Alert OFF', count: stockCounts.muted, dot: 'bg-slate-500' },
-            ] as const
-          ).map((pill) => {
-            const active = stockFilter === pill.key;
-            return (
-              <button
-                key={pill.key}
-                type="button"
-                onClick={() => setStockFilter(pill.key)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                  active
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : pill.dot}`} />
-                {pill.label}
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                    active ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
+        {/* One-tap Stock Status Pills + Result Counter */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {(
+              [
+                { key: 'active', label: 'All', count: stockCounts.active, dot: 'bg-slate-400' },
+                { key: 'in_stock', label: 'In Stock', count: stockCounts.in_stock, dot: 'bg-emerald-500' },
+                { key: 'low', label: 'Low Stock', count: stockCounts.low, dot: 'bg-amber-500' },
+                { key: 'out', label: 'Out of Stock', count: stockCounts.out, dot: 'bg-rose-500' },
+                { key: 'muted', label: 'Alert OFF', count: stockCounts.muted, dot: 'bg-slate-500' },
+              ] as const
+            ).map((pill) => {
+              const active = stockFilter === pill.key;
+              return (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setStockFilter(pill.key)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                    active
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  {pill.count}
-                </span>
+                  <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : pill.dot}`} />
+                  {pill.label}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      active ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
+                    }`}
+                  >
+                    {pill.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span className="whitespace-nowrap">
+              Showing <strong className="text-slate-900">{filteredProducts.length}</strong> of{' '}
+              <strong className="text-slate-900">{products.length}</strong>
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
 
         {/* One-tap Category Chips */}
@@ -624,23 +642,6 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
           </div>
         )}
 
-        {/* Active Result Summary & Reset */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-          <span>
-            Showing <strong className="text-slate-900">{filteredProducts.length}</strong> of{' '}
-            <strong className="text-slate-900">{products.length}</strong> product(s)
-          </span>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100"
-            >
-              <RotateCcw className="h-3 w-3" />
-              Reset Filters
-            </button>
-          )}
-        </div>
       </div>
 
       {/* Table */}
@@ -793,69 +794,91 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
           {/* Desktop Table View */}
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50/90 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3">Product</th>
-                  <th className="px-3 py-3">Category</th>
-                  <th className="px-3 py-3 text-right">Buy / Sell</th>
-                  <th className="px-3 py-3 text-right">GST</th>
-                  <th className="px-3 py-3 text-right">Qty</th>
-                  <th className="px-3 py-3 text-right">Alert Min</th>
-                  <th className="px-3 py-3 text-center">Status</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                  <th className="px-5 py-3.5">Product</th>
+                  <th className="px-3 py-3.5">Category</th>
+                  <th className="px-3 py-3.5 text-right whitespace-nowrap">Sell / Cost</th>
+                  <th className="px-3 py-3.5 text-center whitespace-nowrap">GST</th>
+                  <th className="px-3 py-3.5 text-center whitespace-nowrap">Qty</th>
+                  <th className="px-3 py-3.5 text-center whitespace-nowrap">Min Alert</th>
+                  <th className="px-3 py-3.5 text-center whitespace-nowrap">Status</th>
+                  <th className="px-5 py-3.5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredProducts.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-3">
+                  <tr key={p.id} className="transition hover:bg-slate-50/80">
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3.5">
                         {p.image_key ? (
                           <img
                             src={`/api/files/${p.image_key}`}
                             alt={p.name}
-                            className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-slate-200"
+                            className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 shadow-xs"
                           />
                         ) : (
                           <img
                             src="/images/part-placeholder.svg"
                             alt={p.name}
-                            className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-slate-200"
+                            className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-200"
                           />
                         )}
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-900">{p.name}</p>
-                          <p className="text-xs text-slate-400">
-                            {p.sku}
-                            {p.hsn_code ? ` · HSN ${p.hsn_code}` : ''}
-                            {p.supplier_name ? ` · ${p.supplier_name}` : ''}
-                          </p>
+                        <div className="min-w-0 space-y-1">
+                          <p className="font-bold text-slate-900 leading-tight">{p.name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                            <span className="whitespace-nowrap rounded bg-slate-100 px-1.5 py-0.5 font-mono font-semibold text-slate-600">
+                              {p.sku}
+                            </span>
+                            {p.hsn_code && (
+                              <span className="whitespace-nowrap rounded bg-indigo-50 px-1.5 py-0.5 font-mono font-medium text-indigo-700">
+                                HSN {p.hsn_code}
+                              </span>
+                            )}
+                            {p.supplier_name && (
+                              <span className="whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-800">
+                                {p.supplier_name}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-slate-600">{p.category_name || '-'}</td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap">
-                      <p className="font-semibold text-slate-900">
+                    <td className="px-3 py-3.5 whitespace-nowrap">
+                      {p.category_name ? (
+                        <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
+                          {p.category_name}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3.5 text-right whitespace-nowrap tabular-nums">
+                      <p className="text-sm font-bold text-slate-900">
                         {formatMoney(p.selling_price, currency)}
                       </p>
-                      <p className="text-[11px] text-slate-400">
-                        Cost: {formatMoney(p.purchase_price, currency)}
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        Cost {formatMoney(p.purchase_price, currency)}
                       </p>
                     </td>
-                    <td className="px-3 py-3 text-right text-slate-600">{p.gst_rate}%</td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
+                    <td className="px-3 py-3.5 text-center whitespace-nowrap tabular-nums">
+                      <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600">
+                        {p.gst_rate}%
+                      </span>
+                    </td>
+                    <td className="px-3 py-3.5 text-center whitespace-nowrap">
+                      <div className="inline-flex flex-col items-center gap-0.5">
+                        <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white shadow-2xs">
                           <button
                             type="button"
                             disabled={steppingId === p.id || p.stock_qty <= 0}
                             onClick={() => quickStepQty(p, -1)}
                             title="Decrease qty by 1"
-                            className="flex h-7 w-7 items-center justify-center rounded-l-lg text-slate-700 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
+                            className="flex h-7 w-7 items-center justify-center rounded-l-xl text-slate-600 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-35"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="min-w-8 px-1.5 text-center text-sm font-bold text-slate-900">
+                          <span className="min-w-8 px-1.5 text-center text-sm font-bold text-slate-900 tabular-nums">
                             {steppingId === p.id ? '…' : p.stock_qty}
                           </span>
                           <button
@@ -863,22 +886,26 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                             disabled={steppingId === p.id}
                             onClick={() => quickStepQty(p, 1)}
                             title="Increase qty by 1"
-                            className="flex h-7 w-7 items-center justify-center rounded-r-lg text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40"
+                            className="flex h-7 w-7 items-center justify-center rounded-r-xl text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-35"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        <span className="text-xs text-slate-500">{p.unit}</span>
+                        <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                          {p.unit}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-right text-slate-500 whitespace-nowrap">
-                      {p.min_stock_qty} {p.unit}
+                    <td className="px-3 py-3.5 text-center whitespace-nowrap tabular-nums">
+                      <span className="text-xs font-medium text-slate-500">
+                        {p.min_stock_qty} {p.unit}
+                      </span>
                     </td>
-                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                    <td className="px-3 py-3.5 text-center whitespace-nowrap">
                       <StockLevelBadge qty={p.stock_qty} minQty={p.min_stock_qty} />
                     </td>
-                    <td className="px-5 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
+                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={async () => {
@@ -902,10 +929,10 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                               ? 'Alert is OFF — click to turn ON again'
                               : 'Alert is ON — click to turn OFF (hide from dashboard & 5-min loop)'
                           }
-                          className={`rounded-lg p-1.5 transition ${
+                          className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
                             p.alert_muted
-                              ? 'bg-slate-100 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600'
-                              : 'text-amber-600 hover:bg-amber-50'
+                              ? 'border-slate-200 bg-slate-100 text-slate-400 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-600'
+                              : 'border-amber-200 bg-amber-50/70 text-amber-700 hover:bg-amber-100'
                           }`}
                         >
                           {p.alert_muted ? (
@@ -923,7 +950,7 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                             setAdjustNote('');
                           }}
                           title="Adjust Stock (IN / OUT)"
-                          className="rounded-lg p-1.5 text-indigo-600 hover:bg-indigo-50"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-700 transition hover:bg-indigo-100"
                         >
                           <ArrowUpDown className="h-4 w-4" />
                         </button>
@@ -931,17 +958,17 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                           type="button"
                           onClick={() => openEdit(p)}
                           title="Edit Product"
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
                         >
-                          <Pencil className="h-4 w-4" />
+                          <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(p)}
                           title="Delete Product"
-                          className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 transition hover:bg-rose-100"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>
