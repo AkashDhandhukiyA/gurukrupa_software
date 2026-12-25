@@ -135,6 +135,18 @@ export function Login({ onSuccess }: LoginProps) {
               </>
             )}
           </button>
+
+          <p className="pt-1 text-center text-xs text-slate-500">
+            Designed by{' '}
+            <a
+              href="https://portfolio-prajapati-nine.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold tracking-wide text-indigo-700 hover:text-amber-600 hover:underline"
+            >
+              AHD
+            </a>
+          </p>
         </form>
       </div>
     </div>

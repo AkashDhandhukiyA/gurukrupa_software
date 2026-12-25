@@ -181,6 +181,18 @@ export function Sidebar({
             </button>
           </div>
         )}
+
+        <p className="text-center text-[11px] text-slate-500">
+          Designed by{' '}
+          <a
+            href="https://portfolio-prajapati-nine.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold tracking-wide text-amber-400 hover:text-amber-300 hover:underline"
+          >
+            AHD
+          </a>
+        </p>
       </div>
     </div>
   );

@@ -190,6 +190,18 @@ export default function App() {
               notify={notify}
             />
           )}
+
+          <footer className="mt-8 border-t border-slate-200/80 pt-4 text-center text-xs text-slate-500 no-print">
+            Designed by{' '}
+            <a
+              href="https://portfolio-prajapati-nine.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold tracking-wide text-indigo-700 hover:text-amber-600 hover:underline"
+            >
+              AHD
+            </a>
+          </footer>
         </div>
       </main>
 
