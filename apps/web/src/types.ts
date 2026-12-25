@@ -130,6 +130,8 @@ export interface WhatsAppAlert {
 }
 
 export interface WhatsAppStatus {
+  configured?: boolean;
+  serviceUrl?: string;
   reachable: boolean;
   connected: boolean;
   status: string;

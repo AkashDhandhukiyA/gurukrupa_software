@@ -324,6 +324,16 @@ productRoutes.post('/:id/adjust', async (c) => {
   return c.json({ product: updated, alertSummary });
 });
 
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
 productRoutes.post('/:id/image', async (c) => {
   const id = Number.parseInt(c.req.param('id'), 10);
   if (!Number.isFinite(id)) return c.json({ error: 'Invalid product ID' }, 400);
@@ -349,23 +359,47 @@ productRoutes.post('/:id/image', async (c) => {
 
   const ext = safeFileExt(file.type, file.name);
   const key = `products/${id}-${Date.now()}.${ext}`;
+  const bytes = await file.arrayBuffer();
 
-  if (!c.env.BUCKET) {
-    return c.json(
-      { error: 'Product image upload requires enabling Cloudflare R2 in Dashboard (app works without it).' },
-      503
-    );
-  }
-
-  await c.env.BUCKET.put(key, await file.arrayBuffer(), {
-    httpMetadata: {
-      contentType: file.type,
-      cacheControl: 'public, max-age=86400',
-    },
-  });
-
-  if (product.image_key && product.image_key.startsWith('products/')) {
-    await c.env.BUCKET.delete(product.image_key).catch(() => {});
+  if (c.env.BUCKET) {
+    await c.env.BUCKET.put(key, bytes, {
+      httpMetadata: {
+        contentType: file.type,
+        cacheControl: 'public, max-age=86400',
+      },
+    });
+    if (product.image_key && product.image_key.startsWith('products/')) {
+      await c.env.BUCKET.delete(product.image_key).catch(() => {});
+    }
+  } else {
+    if (bytes.byteLength > 1.5 * 1024 * 1024) {
+      return c.json({ error: 'Image is too large (max 1.5 MB). Please choose a smaller photo.' }, 400);
+    }
+    const base64 = arrayBufferToBase64(bytes);
+    await c.env.DB
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS product_images (
+          key TEXT PRIMARY KEY,
+          content_type TEXT NOT NULL,
+          data_base64 TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`
+      )
+      .run();
+    await c.env.DB
+      .prepare(
+        `INSERT INTO product_images (key, content_type, data_base64, created_at)
+         VALUES (?, ?, ?, datetime('now'))`
+      )
+      .bind(key, file.type, base64)
+      .run();
+    if (product.image_key && product.image_key.startsWith('products/')) {
+      await c.env.DB
+        .prepare('DELETE FROM product_images WHERE key = ?')
+        .bind(product.image_key)
+        .run()
+        .catch(() => {});
+    }
   }
 
   await c.env.DB

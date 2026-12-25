@@ -28,6 +28,8 @@ const ALLOWED_KEYS = new Set([
   'alert_loop_minutes',
   'whatsapp_alert_numbers',
   'whatsapp_country_code',
+  'whatsapp_service_url',
+  'whatsapp_api_key',
   'alert_cooldown_minutes',
   'auto_backup_enabled',
   'auto_backup_time',
@@ -37,8 +39,11 @@ const ALLOWED_KEYS = new Set([
 function stripSensitiveSettings(settings: Record<string, string>) {
   const safe: Record<string, string> = {};
   for (const [k, v] of Object.entries(settings)) {
-    if (k.startsWith('admin_')) continue;
+    if (k.startsWith('admin_') || k === 'whatsapp_api_key') continue;
     safe[k] = v;
+  }
+  if (settings.whatsapp_api_key) {
+    safe.whatsapp_api_key_set = 'true';
   }
   return safe;
 }
@@ -58,6 +63,11 @@ settingsRoutes.put('/', async (c) => {
     if (key === 'whatsapp_country_code') {
       const digits = strVal.replace(/\D/g, '');
       strVal = digits.length >= 1 && digits.length <= 4 ? digits : '91';
+    } else if (key === 'whatsapp_service_url') {
+      strVal = strVal.trim().replace(/\/+$/, '');
+      if (strVal && !/^https?:\/\//i.test(strVal)) {
+        strVal = `https://${strVal}`;
+      }
     } else if (key === 'auto_backup_time') {
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(strVal)) {
         strVal = '20:00';

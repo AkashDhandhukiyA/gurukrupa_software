@@ -28,6 +28,8 @@ async function ensureSchema(db: D1Database) {
     `CREATE TABLE IF NOT EXISTS stock_movements (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, type TEXT NOT NULL, qty_change REAL NOT NULL, before_qty REAL NOT NULL, after_qty REAL NOT NULL, unit_cost REAL NOT NULL DEFAULT 0, reference_type TEXT DEFAULT 'manual', reference_id TEXT DEFAULT '', note TEXT DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
     `CREATE TABLE IF NOT EXISTS whatsapp_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER REFERENCES products(id) ON DELETE SET NULL, product_name TEXT DEFAULT '', alert_type TEXT NOT NULL, recipient TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued', error_message TEXT DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
     `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS product_images (key TEXT PRIMARY KEY, content_type TEXT NOT NULL, data_base64 TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS backups (filename TEXT PRIMARY KEY, content TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
     'ALTER TABLE products ADD COLUMN alert_muted INTEGER NOT NULL DEFAULT 0',
     "ALTER TABLE products ADD COLUMN hsn_code TEXT DEFAULT ''",
     "ALTER TABLE bill_items ADD COLUMN hsn_code TEXT DEFAULT ''",

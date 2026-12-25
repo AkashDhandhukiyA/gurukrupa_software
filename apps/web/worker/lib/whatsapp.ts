@@ -9,9 +9,23 @@ export interface AlertDispatchResult {
   details: Array<{ recipient: string; status: string; error?: string }>;
 }
 
-function getWhatsAppConfig(env: Env): { baseUrl: string; apiKey: string } {
-  const baseUrl = (env.WHATSAPP_SERVICE_URL || '').replace(/\/+$/, '');
-  const apiKey = env.WHATSAPP_API_KEY || '';
+export async function getWhatsAppConfig(env: Env): Promise<{ baseUrl: string; apiKey: string }> {
+  let baseUrl = (env.WHATSAPP_SERVICE_URL || '').trim().replace(/\/+$/, '');
+  let apiKey = (env.WHATSAPP_API_KEY || '').trim();
+
+  if (!baseUrl || !apiKey) {
+    try {
+      const settings = await getSettingsMap(env.DB);
+      if (!baseUrl && settings.whatsapp_service_url) {
+        baseUrl = settings.whatsapp_service_url.trim().replace(/\/+$/, '');
+      }
+      if (!apiKey && settings.whatsapp_api_key) {
+        apiKey = settings.whatsapp_api_key.trim();
+      }
+    } catch {
+      // ignore if settings unavailable
+    }
+  }
   return { baseUrl, apiKey };
 }
 
@@ -20,13 +34,14 @@ export async function callWhatsAppService<T = Record<string, unknown>>(
   path: string,
   init: RequestInit = {},
   timeoutMs = 7000
-): Promise<{ ok: boolean; status: number; data?: T; error?: string }> {
-  const { baseUrl, apiKey } = getWhatsAppConfig(env);
+): Promise<{ ok: boolean; status: number; data?: T; error?: string; unconfigured?: boolean }> {
+  const { baseUrl, apiKey } = await getWhatsAppConfig(env);
   if (!baseUrl) {
     return {
       ok: false,
       status: 0,
-      error: 'WHATSAPP_SERVICE_URL is not configured on the Worker',
+      unconfigured: true,
+      error: 'WhatsApp server is not connected yet. Add your server URL below to link WhatsApp.',
     };
   }
 

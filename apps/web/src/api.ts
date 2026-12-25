@@ -197,6 +197,11 @@ export const api = {
   // Alerts & WhatsApp (Baileys)
   getAlerts: () => request<{ alerts: WhatsAppAlert[] }>('/alerts'),
   getWhatsAppStatus: () => request<WhatsAppStatus>('/alerts/whatsapp/status'),
+  saveWhatsAppConfig: (payload: { url: string; apiKey?: string }) =>
+    request<{ ok: boolean; serviceUrl: string }>('/alerts/whatsapp/config', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   logoutWhatsApp: () => request<{ ok: boolean }>('/alerts/whatsapp/logout', { method: 'POST' }),
   sendTestAlert: (recipient?: string, message?: string) =>
     request<{ result: { sent: number; failed: number; skipped: number; details: Array<{ error?: string }> } }>(

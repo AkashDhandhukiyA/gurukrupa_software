@@ -5,6 +5,7 @@ import {
   callWhatsAppService,
   dispatchStockAlertPdfOnWhatsApp,
   dispatchWhatsAppMessage,
+  getWhatsAppConfig,
   resolveAlertRecipients,
   runLowStockReminderLoop,
 } from '../lib/whatsapp';
@@ -26,6 +27,19 @@ alertRoutes.get('/', async (c) => {
 });
 
 alertRoutes.get('/whatsapp/status', async (c) => {
+  const cfg = await getWhatsAppConfig(c.env);
+  if (!cfg.baseUrl) {
+    return c.json({
+      configured: false,
+      serviceUrl: '',
+      reachable: false,
+      connected: false,
+      status: 'not_configured',
+      qrDataUrl: null,
+      error: 'Connect your WhatsApp server URL below to scan the QR code and enable alerts.',
+    });
+  }
+
   const res = await callWhatsAppService<{
     status: string;
     connected: boolean;
@@ -37,15 +51,19 @@ alertRoutes.get('/whatsapp/status', async (c) => {
 
   if (!res.ok) {
     return c.json({
+      configured: true,
+      serviceUrl: cfg.baseUrl,
       reachable: false,
       connected: false,
       status: 'offline',
       qrDataUrl: null,
-      error: res.error || 'Baileys WhatsApp service is offline',
+      error: res.error || 'WhatsApp server is offline or unreachable.',
     });
   }
 
   return c.json({
+    configured: true,
+    serviceUrl: cfg.baseUrl,
     reachable: true,
     connected: Boolean(res.data?.connected),
     status: res.data?.status || 'unknown',
@@ -54,6 +72,49 @@ alertRoutes.get('/whatsapp/status', async (c) => {
     qrDataUrl: res.data?.qrDataUrl || null,
     lastError: res.data?.lastError || null,
   });
+});
+
+alertRoutes.post('/whatsapp/config', async (c) => {
+  const body: { url?: string; apiKey?: string } = await c.req
+    .json<{ url?: string; apiKey?: string }>()
+    .catch(() => ({}));
+
+  let url = String(body.url || '').trim().replace(/\/+$/, '');
+  if (url && !/^https?:\/\//i.test(url)) {
+    url = `https://${url}`;
+  }
+  if (url) {
+    try {
+      new URL(url);
+    } catch {
+      return c.json({ error: 'Please enter a valid server URL (e.g. https://gurukrupa-whatsapp.onrender.com)' }, 400);
+    }
+  }
+
+  const stmts = [
+    c.env.DB
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at)
+         VALUES ('whatsapp_service_url', ?, datetime('now'))
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
+      )
+      .bind(url),
+  ];
+
+  if (typeof body.apiKey === 'string') {
+    stmts.push(
+      c.env.DB
+        .prepare(
+          `INSERT INTO settings (key, value, updated_at)
+           VALUES ('whatsapp_api_key', ?, datetime('now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
+        )
+        .bind(body.apiKey.trim())
+    );
+  }
+
+  await c.env.DB.batch(stmts);
+  return c.json({ ok: true, serviceUrl: url });
 });
 
 alertRoutes.post('/whatsapp/logout', async (c) => {

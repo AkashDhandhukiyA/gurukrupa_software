@@ -24,6 +24,10 @@ export function Alerts({ settings, notify, onStatusChange }: AlertsProps) {
   const [sendingTest, setSendingTest] = useState(false);
   const [sendingSummary, setSendingSummary] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [serverUrl, setServerUrl] = useState('');
+  const [serverKey, setServerKey] = useState('');
+  const [savingServer, setSavingServer] = useState(false);
+  const [showServerForm, setShowServerForm] = useState(false);
 
   const loadStatus = async () => {
     try {
@@ -41,6 +45,7 @@ export function Alerts({ settings, notify, onStatusChange }: AlertsProps) {
     try {
       const [sRes, aRes] = await Promise.all([api.getWhatsAppStatus(), api.getAlerts()]);
       setWa(sRes);
+      if (sRes.serviceUrl) setServerUrl(sRes.serviceUrl);
       setAlerts(aRes.alerts);
       onStatusChange({ waConnected: sRes.connected, waReachable: sRes.reachable });
     } catch (err) {
@@ -90,6 +95,29 @@ export function Alerts({ settings, notify, onStatusChange }: AlertsProps) {
       notify('error', err instanceof Error ? err.message : 'Failed to send summary');
     } finally {
       setSendingSummary(false);
+    }
+  };
+
+  const handleSaveServer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!serverUrl.trim()) {
+      notify('warning', 'Please enter your WhatsApp server URL');
+      return;
+    }
+    setSavingServer(true);
+    try {
+      await api.saveWhatsAppConfig({
+        url: serverUrl.trim(),
+        ...(serverKey.trim() ? { apiKey: serverKey.trim() } : {}),
+      });
+      setServerKey('');
+      setShowServerForm(false);
+      notify('success', 'WhatsApp server URL saved! Checking connection...');
+      loadAll();
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Failed to save server URL');
+    } finally {
+      setSavingServer(false);
     }
   };
 
@@ -186,9 +214,64 @@ export function Alerts({ settings, notify, onStatusChange }: AlertsProps) {
                 </p>
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-xs text-slate-600 space-y-2">
-                <p className="font-semibold text-slate-800">WhatsApp service is currently stopped.</p>
-                <p>Double-click <code className="rounded bg-slate-200 px-1.5 py-0.5">start.bat</code> (or run <code className="rounded bg-slate-200 px-1.5 py-0.5">npm start</code>) to start everything together, then click <strong>Refresh Status</strong>.</p>
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                <div className="space-y-1">
+                  <p className="font-semibold text-slate-900">
+                    {wa?.configured === false
+                      ? 'Connect your 24/7 WhatsApp server'
+                      : 'WhatsApp server is not reachable'}
+                  </p>
+                  <p className="text-slate-500">
+                    {wa?.configured === false
+                      ? 'To send alerts & PDF invoices from the live website even when your PC is off, paste your WhatsApp server link below (free/cheap host like Render).'
+                      : wa?.error || 'Make sure your WhatsApp server is running, then tap Refresh Status.'}
+                  </p>
+                </div>
+
+                {(wa?.configured === false || showServerForm) ? (
+                  <form onSubmit={handleSaveServer} className="space-y-2.5 pt-1">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-700">
+                        WhatsApp Server URL
+                      </label>
+                      <input
+                        type="text"
+                        value={serverUrl}
+                        onChange={(e) => setServerUrl(e.target.value)}
+                        placeholder="https://gurukrupa-whatsapp.onrender.com"
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-700">
+                        API Key (optional)
+                      </label>
+                      <input
+                        type="password"
+                        value={serverKey}
+                        onChange={(e) => setServerKey(e.target.value)}
+                        placeholder="Leave blank if not set"
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingServer}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      {savingServer && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      Save &amp; Connect WhatsApp
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowServerForm(true)}
+                    className="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    Change Server URL
+                  </button>
+                )}
               </div>
             )}
           </div>
