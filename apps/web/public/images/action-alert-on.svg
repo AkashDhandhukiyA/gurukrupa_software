@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgBell" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fdf0d2"/>
+      <stop offset="100%" stop-color="#f5cf84"/>
+    </linearGradient>
+    <linearGradient id="bellBody" x1="32" y1="12" x2="32" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d6922b"/>
+      <stop offset="100%" stop-color="#8c4d0f"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bgBell)" stroke="#e5ad4d" stroke-width="2"/>
+  <path d="M32 13c-7.5 0-13 5.7-13 13.2v8.1l-4.2 5.2c-.8 1-.1 2.5 1.2 2.5h32c1.3 0 2-1.5 1.2-2.5L45 34.3v-8.1C45 18.7 39.5 13 32 13Z" fill="url(#bellBody)"/>
+  <circle cx="32" cy="48" r="5" fill="#703d0c"/>
+</svg>

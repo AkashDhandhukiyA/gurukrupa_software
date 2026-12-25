@@ -3,14 +3,9 @@ import {
   Plus,
   Minus,
   Search,
-  Pencil,
-  Trash2,
-  ArrowUpDown,
   Upload,
   Loader2,
   FolderPlus,
-  Bell,
-  BellOff,
   SlidersHorizontal,
   X,
   RotateCcw,
@@ -500,11 +495,11 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {(
               [
-                { key: 'active', label: 'All', count: stockCounts.active, dot: 'bg-slate-400' },
-                { key: 'in_stock', label: 'In Stock', count: stockCounts.in_stock, dot: 'bg-emerald-500' },
-                { key: 'low', label: 'Low Stock', count: stockCounts.low, dot: 'bg-amber-500' },
-                { key: 'out', label: 'Out of Stock', count: stockCounts.out, dot: 'bg-rose-500' },
-                { key: 'muted', label: 'Alert OFF', count: stockCounts.muted, dot: 'bg-slate-500' },
+                { key: 'active', label: 'All', count: stockCounts.active, img: '' },
+                { key: 'in_stock', label: 'In Stock', count: stockCounts.in_stock, img: '/images/status-ok.svg' },
+                { key: 'low', label: 'Low Stock', count: stockCounts.low, img: '/images/status-low.svg' },
+                { key: 'out', label: 'Out of Stock', count: stockCounts.out, img: '/images/status-out.svg' },
+                { key: 'muted', label: 'Alert OFF', count: stockCounts.muted, img: '/images/action-alert-off.svg' },
               ] as const
             ).map((pill) => {
               const active = stockFilter === pill.key;
@@ -513,13 +508,23 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                   key={pill.key}
                   type="button"
                   onClick={() => setStockFilter(pill.key)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 text-xs font-semibold transition active:scale-95 ${
+                    pill.img ? 'pl-1.5 pr-2.5' : 'px-3'
+                  } ${
                     active
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : pill.dot}`} />
+                  {pill.img ? (
+                    <img
+                      src={pill.img}
+                      alt={pill.label}
+                      className="h-4.5 w-4.5 shrink-0 rounded-[5px] object-cover"
+                    />
+                  ) : (
+                    <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : 'bg-slate-400'}`} />
+                  )}
                   {pill.label}
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
@@ -752,11 +757,17 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                         notify('error', err instanceof Error ? err.message : 'Failed to toggle alert');
                       }
                     }}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                      p.alert_muted ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-700'
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold ring-1 ring-inset ${
+                      p.alert_muted
+                        ? 'bg-slate-100 text-slate-600 ring-slate-200'
+                        : 'bg-amber-50 text-amber-800 ring-amber-200'
                     }`}
                   >
-                    {p.alert_muted ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+                    <img
+                      src={p.alert_muted ? '/images/action-alert-off.svg' : '/images/action-alert-on.svg'}
+                      alt={p.alert_muted ? 'Alert Off' : 'Alert On'}
+                      className="h-5 w-5 rounded-[5px] object-cover"
+                    />
                     {p.alert_muted ? 'Off' : 'Alert'}
                   </button>
                   <button
@@ -767,24 +778,38 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                       setAdjustQty('10');
                       setAdjustNote('');
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-200"
                   >
-                    <ArrowUpDown className="h-3.5 w-3.5" />
+                    <img
+                      src="/images/action-stock.svg"
+                      alt="Adjust Stock"
+                      className="h-5 w-5 rounded-[5px] object-cover"
+                    />
                     Stock
                   </button>
                   <button
                     type="button"
                     onClick={() => openEdit(p)}
-                    className="rounded-lg bg-slate-100 p-1.5 text-slate-700"
+                    className="rounded-lg transition active:scale-95"
+                    title="Edit"
                   >
-                    <Pencil className="h-4 w-4" />
+                    <img
+                      src="/images/action-edit.svg"
+                      alt="Edit"
+                      className="h-8 w-8 rounded-lg object-cover"
+                    />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(p)}
-                    className="rounded-lg bg-rose-50 p-1.5 text-rose-600"
+                    className="rounded-lg transition active:scale-95"
+                    title="Delete"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <img
+                      src="/images/action-delete.svg"
+                      alt="Delete"
+                      className="h-8 w-8 rounded-lg object-cover"
+                    />
                   </button>
                 </div>
               </div>
@@ -929,17 +954,13 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                               ? 'Alert is OFF — click to turn ON again'
                               : 'Alert is ON — click to turn OFF (hide from dashboard & 5-min loop)'
                           }
-                          className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
-                            p.alert_muted
-                              ? 'border-slate-200 bg-slate-100 text-slate-400 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-600'
-                              : 'border-amber-200 bg-amber-50/70 text-amber-700 hover:bg-amber-100'
-                          }`}
+                          className="rounded-lg transition hover:scale-105 active:scale-95"
                         >
-                          {p.alert_muted ? (
-                            <BellOff className="h-4 w-4" />
-                          ) : (
-                            <Bell className="h-4 w-4" />
-                          )}
+                          <img
+                            src={p.alert_muted ? '/images/action-alert-off.svg' : '/images/action-alert-on.svg'}
+                            alt={p.alert_muted ? 'Alert Off' : 'Alert On'}
+                            className="h-8 w-8 rounded-lg object-cover shadow-2xs"
+                          />
                         </button>
                         <button
                           type="button"
@@ -950,25 +971,37 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                             setAdjustNote('');
                           }}
                           title="Adjust Stock (IN / OUT)"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-700 transition hover:bg-indigo-100"
+                          className="rounded-lg transition hover:scale-105 active:scale-95"
                         >
-                          <ArrowUpDown className="h-4 w-4" />
+                          <img
+                            src="/images/action-stock.svg"
+                            alt="Adjust Stock"
+                            className="h-8 w-8 rounded-lg object-cover shadow-2xs"
+                          />
                         </button>
                         <button
                           type="button"
                           onClick={() => openEdit(p)}
                           title="Edit Product"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                          className="rounded-lg transition hover:scale-105 active:scale-95"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <img
+                            src="/images/action-edit.svg"
+                            alt="Edit"
+                            className="h-8 w-8 rounded-lg object-cover shadow-2xs"
+                          />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(p)}
                           title="Delete Product"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 transition hover:bg-rose-100"
+                          className="rounded-lg transition hover:scale-105 active:scale-95"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <img
+                            src="/images/action-delete.svg"
+                            alt="Delete"
+                            className="h-8 w-8 rounded-lg object-cover shadow-2xs"
+                          />
                         </button>
                       </div>
                     </td>
@@ -1450,9 +1483,14 @@ export function Products({ currency, notify, onDataChanged }: ProductsProps) {
                       await api.deleteCategory(c.id);
                       load();
                     }}
-                    className="text-slate-400 hover:text-rose-600"
+                    className="rounded-lg transition hover:scale-105 active:scale-95"
+                    title="Delete category"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <img
+                      src="/images/action-delete.svg"
+                      alt="Delete category"
+                      className="h-7 w-7 rounded-lg object-cover"
+                    />
                   </button>
                 </div>
               ))
